@@ -1,0 +1,28 @@
+@base_address = http://localhost:5139/api/people
+
+POST {{base_address}}
+Content-Type: application/json
+
+{
+    "firstName": "Patrick",
+    "lastName": "Rivera"
+}
+
+###
+GET {{base_address}}
+
+###
+GET {{base_address}}/3
+
+###
+PUT {{base_address}}/1
+Content-Type: application/json
+
+{
+    "id": 1,
+    "firstName": "John",
+    "lastName": "Doe"
+}
+
+###
+DELETE {{base_address}}/3
