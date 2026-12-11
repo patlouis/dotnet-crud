@@ -29,31 +29,31 @@ public class PeopleController : ControllerBase
         return Ok(people);
     }
 
-    [HttpGet("{id}", Name = "GetPersonById")]
+    [HttpGet("{id:int}", Name = "GetPersonById")]
     public async Task<IActionResult> GetPersonById(int id)
     {
         var person = await _context.People.FindAsync(id);
 
         if (person == null)
         {
-            return NotFound($"Person with ID {id} not found.");
+            return NotFound();
         }
 
         return Ok(person);
     }
 
-    [HttpPut("{id}")]
+    [HttpPut("{id:int}")]
     public async Task<IActionResult> UpdatePerson(int id, [FromBody] Person person)
     {
         if (id != person.Id)
         {
-            return BadRequest("Person does not exist.");
+            return BadRequest("ID mismatch.");
         }
 
         var personExists = await _context.People.AnyAsync(p => p.Id == id);
         if (!personExists)
         {
-            return NotFound($"Person with ID {id} not found.");
+            return NotFound();
         }
 
         _context.People.Update(person);
@@ -61,13 +61,13 @@ public class PeopleController : ControllerBase
         return NoContent();
     }
 
-    [HttpDelete("{id}")]
+    [HttpDelete("{id:int}")]
     public async Task<IActionResult> DeletePerson(int id)
     {
         var person = await _context.People.FindAsync(id);
         if (person is null)
         {
-            return NotFound($"Person with ID {id} not found.");
+            return NotFound();
         }
 
         _context.People.Remove(person);

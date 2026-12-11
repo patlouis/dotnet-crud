@@ -12,7 +12,7 @@ Content-Type: application/json
 GET {{base_address}}
 
 ###
-GET {{base_address}}/3
+GET {{base_address}}/hiugi
 
 ###
 PUT {{base_address}}/4
