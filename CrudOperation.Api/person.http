@@ -19,8 +19,7 @@ PUT {{base_address}}/4
 Content-Type: application/json
 
 {
-    "id": 4,
-    "firstName": "Pat",
+    "firstName": "Patrick",
     "lastName": "Rivera"
 }
 

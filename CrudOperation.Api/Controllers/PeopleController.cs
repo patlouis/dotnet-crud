@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using CrudOperation.Api.Models;
+using CrudOperation.Api.Dtos;
 
 namespace CrudOperation.Api.Controllers;
 
@@ -15,8 +16,14 @@ public class PeopleController : ControllerBase
     }
 
     [HttpPost]
-    public async Task<IActionResult> CreatePerson(Person person)
+    public async Task<IActionResult> CreatePerson(CreatePersonRequest request)
     {
+        var person = new Person
+        { 
+            FirstName = request.FirstName,
+            LastName = request.LastName
+        };
+
         _context.People.Add(person);
         await _context.SaveChangesAsync();
         return CreatedAtRoute("GetPersonById", new { id = person.Id }, person);
@@ -43,20 +50,17 @@ public class PeopleController : ControllerBase
     }
 
     [HttpPut("{id:int}")]
-    public async Task<IActionResult> UpdatePerson(int id, [FromBody] Person person)
+    public async Task<IActionResult> UpdatePerson(int id, UpdatePersonRequest request)
     {
-        if (id != person.Id)
-        {
-            return BadRequest("ID mismatch.");
-        }
-
-        var personExists = await _context.People.AnyAsync(p => p.Id == id);
-        if (!personExists)
+        var person = await _context.People.FindAsync(id);
+        if (person is null)
         {
             return NotFound();
         }
 
-        _context.People.Update(person);
+        person.FirstName = request.FirstName;
+        person.LastName = request.LastName;
+
         await _context.SaveChangesAsync();
         return NoContent();
     }
