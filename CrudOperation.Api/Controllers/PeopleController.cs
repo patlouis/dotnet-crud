@@ -73,7 +73,7 @@ public class PeopleController : ControllerBase
                 return BadRequest("ID mismatch.");
             }
 
-            var personExists = _context.People.Any(p => p.Id == id);
+            var personExists = await _context.People.AnyAsync(p => p.Id == id);
             if (!personExists)
             {
                 return NotFound($"Person with ID {id} not found.");
