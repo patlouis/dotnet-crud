@@ -17,96 +17,61 @@ public class PeopleController : ControllerBase
     [HttpPost]
     public async Task<IActionResult> CreatePerson(Person person)
     {
-        try
-        {
-            _context.People.Add(person);
-            await _context.SaveChangesAsync();
-            return CreatedAtRoute("GetPersonById", new { id = person.Id }, person);
-        }
-        catch (Exception ex)
-        {
-            return BadRequest(ex.Message);
-        }
+        _context.People.Add(person);
+        await _context.SaveChangesAsync();
+        return CreatedAtRoute("GetPersonById", new { id = person.Id }, person);
     }
 
     [HttpGet]
     public async Task<IActionResult> GetPeople()
     {
-        try
-        {
-            var people = await _context.People.ToListAsync();
-            return Ok(people);
-        }
-        catch (Exception ex)
-        {
-            return BadRequest(ex.Message);
-        }
+        var people = await _context.People.ToListAsync();
+        return Ok(people);
     }
 
     [HttpGet("{id}", Name = "GetPersonById")]
     public async Task<IActionResult> GetPersonById(int id)
     {
-        try
-        {
-            var person = await _context.People.FindAsync(id);
+        var person = await _context.People.FindAsync(id);
 
-            if (person == null)
-            {
-                return NotFound($"Person with ID {id} not found.");
-            }
-
-            return Ok(person);
-        }
-        catch (Exception ex)
+        if (person == null)
         {
-            return BadRequest(ex.Message);
+            return NotFound($"Person with ID {id} not found.");
         }
+
+        return Ok(person);
     }
 
     [HttpPut("{id}")]
     public async Task<IActionResult> UpdatePerson(int id, [FromBody] Person person)
     {
-        try
+        if (id != person.Id)
         {
-            if (id != person.Id)
-            {
-                return BadRequest("ID mismatch.");
-            }
-
-            var personExists = await _context.People.AnyAsync(p => p.Id == id);
-            if (!personExists)
-            {
-                return NotFound($"Person with ID {id} not found.");
-            }
-
-            _context.People.Update(person);
-            await _context.SaveChangesAsync();
-            return NoContent();
+            return BadRequest("Person does not exist.");
         }
-        catch (Exception ex)
+
+        var personExists = await _context.People.AnyAsync(p => p.Id == id);
+        if (!personExists)
         {
-            return BadRequest(ex.Message);
+            return NotFound($"Person with ID {id} not found.");
         }
+
+        _context.People.Update(person);
+        await _context.SaveChangesAsync();
+        return NoContent();
     }
 
     [HttpDelete("{id}")]
     public async Task<IActionResult> DeletePerson(int id)
     {
-        try
+        var person = await _context.People.FindAsync(id);
+        if (person is null)
         {
-            var person = await _context.People.FindAsync(id);
-            if (person is null)
-            {
-                return NotFound($"Person with ID {id} not found.");
-            }
+            return NotFound($"Person with ID {id} not found.");
+        }
 
-            _context.People.Remove(person);
-            await _context.SaveChangesAsync();
-            return NoContent();
-        }
-        catch (Exception ex)
-        {
-            return BadRequest(ex.Message);
-        }
+        _context.People.Remove(person);
+        await _context.SaveChangesAsync();
+        return NoContent();
     }
 }

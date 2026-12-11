@@ -15,13 +15,13 @@ GET {{base_address}}
 GET {{base_address}}/3
 
 ###
-PUT {{base_address}}/1
+PUT {{base_address}}/4
 Content-Type: application/json
 
 {
-    "id": 1,
-    "firstName": "John",
-    "lastName": "Doe"
+    "id": 4,
+    "firstName": "Pat",
+    "lastName": "Rivera"
 }
 
 ###
