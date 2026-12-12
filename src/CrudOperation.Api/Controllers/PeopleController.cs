@@ -10,6 +10,7 @@ namespace CrudOperation.Api.Controllers;
 public class PeopleController : ControllerBase
 {
     private readonly AppDbContext _context;
+
     public PeopleController(AppDbContext context)
     {
         _context = context;
@@ -19,20 +20,24 @@ public class PeopleController : ControllerBase
     public async Task<IActionResult> CreatePerson(CreatePersonRequest request)
     {
         var person = new Person
-        { 
+        {
             FirstName = request.FirstName,
             LastName = request.LastName
         };
 
         _context.People.Add(person);
         await _context.SaveChangesAsync();
-        return CreatedAtRoute("GetPersonById", new { id = person.Id }, person);
+
+        return CreatedAtRoute("GetPersonById", new { id = person.Id }, PersonResponse.FromEntity(person));
     }
 
     [HttpGet]
     public async Task<IActionResult> GetPeople()
     {
-        var people = await _context.People.ToListAsync();
+        var people = await _context.People
+            .Select(p => new PersonResponse(p.Id, p.FirstName, p.LastName))
+            .ToListAsync();
+
         return Ok(people);
     }
 
@@ -41,18 +46,19 @@ public class PeopleController : ControllerBase
     {
         var person = await _context.People.FindAsync(id);
 
-        if (person == null)
+        if (person is null)
         {
             return NotFound();
         }
 
-        return Ok(person);
+        return Ok(PersonResponse.FromEntity(person));
     }
 
     [HttpPut("{id:int}")]
     public async Task<IActionResult> UpdatePerson(int id, UpdatePersonRequest request)
     {
         var person = await _context.People.FindAsync(id);
+
         if (person is null)
         {
             return NotFound();
@@ -62,6 +68,7 @@ public class PeopleController : ControllerBase
         person.LastName = request.LastName;
 
         await _context.SaveChangesAsync();
+
         return NoContent();
     }
 
@@ -69,6 +76,7 @@ public class PeopleController : ControllerBase
     public async Task<IActionResult> DeletePerson(int id)
     {
         var person = await _context.People.FindAsync(id);
+
         if (person is null)
         {
             return NotFound();
@@ -76,6 +84,7 @@ public class PeopleController : ControllerBase
 
         _context.People.Remove(person);
         await _context.SaveChangesAsync();
+
         return NoContent();
     }
 }

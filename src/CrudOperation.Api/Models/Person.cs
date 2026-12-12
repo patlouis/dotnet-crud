@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace CrudOperation.Api.Models;
 
-public class Person 
+public class Person
 {
     public int Id { get; set; }
     [Required]
