@@ -2,16 +2,18 @@
 
 [![CI](https://github.com/patlouis/dotnet-crud/actions/workflows/ci.yml/badge.svg)](https://github.com/patlouis/dotnet-crud/actions/workflows/ci.yml)
 
-A REST API for managing people (create, read, update, delete), built with ASP.NET Core and Entity Framework Core, with PostgreSQL running in Docker.
+A full-stack app for managing people (create, read, update, delete): a REST API built with ASP.NET Core and Entity Framework Core, a React frontend, and PostgreSQL running in Docker.
 
 ## Tech stack
 
 | Part | Technology |
 |---|---|
-| Framework | ASP.NET Core Web API (.NET 10) |
+| API | ASP.NET Core Web API (.NET 10) |
 | Data access | Entity Framework Core 10 with the Npgsql provider |
 | Database | PostgreSQL in Docker Compose |
-| API testing | `.http` file (VS Code REST Client or Visual Studio) |
+| Frontend | React 19 with TypeScript, built with Vite |
+| Tests | xUnit integration tests with `WebApplicationFactory` and Testcontainers |
+| CI | GitHub Actions: build and test on every push and pull request |
 
 ## Prerequisites
 
@@ -19,6 +21,7 @@ Install these once:
 
 - [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
 - [Docker Desktop](https://www.docker.com/products/docker-desktop/)
+- [Node.js](https://nodejs.org/), the current LTS version (26), for the frontend
 - The EF Core command-line tool, version 10.x to match the project:
 
   ```bash
@@ -66,7 +69,7 @@ Wait until the status shows `(healthy)`.
 The API reads its connection string from [user secrets](https://learn.microsoft.com/aspnet/core/security/app-secrets), which are stored outside the repository so they are never committed. Use the same password as in `.env`:
 
 ```bash
-cd CrudOperation.Api
+cd src/CrudOperation.Api
 dotnet user-secrets set "ConnectionStrings:Default" "Host=localhost;Port=5432;Database=PeopleDb;Username=postgres;Password=choose-a-password"
 ```
 
@@ -74,7 +77,7 @@ Check it with `dotnet user-secrets list`.
 
 ### 5. Create the database
 
-From the `CrudOperation.Api` folder:
+From the `src/CrudOperation.Api` folder:
 
 ```bash
 dotnet ef database update
@@ -84,11 +87,25 @@ This creates the `PeopleDb` database and the `People` table.
 
 ### 6. Run the API
 
+Still in `src/CrudOperation.Api`:
+
 ```bash
 dotnet watch
 ```
 
 The API listens on `http://localhost:5139`. `dotnet watch` rebuilds and restarts the app when you save a file; use `dotnet run` for a single run without reloading.
+
+### 7. Run the frontend
+
+In a **second terminal**, from the repository root:
+
+```bash
+cd src/CrudOperation.Web
+npm install
+npm run dev
+```
+
+Open `http://localhost:5173`. Keep the API running in the first terminal; the frontend needs it. `npm install` is only needed the first time and after `package.json` changes.
 
 ## API endpoints
 
@@ -140,29 +157,86 @@ Content-Type: application/json
 
 ### Testing the endpoints
 
-[CrudOperation.Api/person.http](CrudOperation.Api/person.http) has a request for every endpoint. Open it in VS Code with the [REST Client](https://marketplace.visualstudio.com/items?itemName=humao.rest-client) extension, or in Visual Studio, and click **Send Request** above any request.
+[src/CrudOperation.Api/person.http](src/CrudOperation.Api/person.http) has a request for every endpoint. Open it in VS Code with the [REST Client](https://marketplace.visualstudio.com/items?itemName=humao.rest-client) extension, or in Visual Studio, and click **Send Request** above any request.
+
+## Frontend
+
+The React app in `src/CrudOperation.Web` lists people and lets you add, edit and delete them.
+
+### How it connects to the API
+
+During development, Vite serves the frontend on `http://localhost:5173` and forwards every request that starts with `/api` to the API on `http://localhost:5139`. This proxy is set in `vite.config.ts`. Because the browser only talks to one address, the API needs no CORS configuration.
+
+```
+Browser ──► localhost:5173/api/people ──(Vite proxy)──► localhost:5139/api/people
+```
+
+All calls to the API live in `src/api/people.ts`, one function per endpoint. Validation errors from the API are shown under the form.
+
+### Commands
+
+Run these from `src/CrudOperation.Web`:
+
+| Task | Command |
+|---|---|
+| Install packages | `npm install` |
+| Start the dev server with hot reload | `npm run dev` |
+| Check for lint problems | `npm run lint` |
+| Type-check and build for production (output in `dist/`) | `npm run build` |
+| Preview the production build | `npm run preview` |
+
+If you change the API's port in `launchSettings.json`, update the proxy target in `vite.config.ts` to match. If you add a field to the API's request or response records, add it to `src/types/person.ts` as well.
+
+## Running tests
+
+The tests in `tests/CrudOperation.Api.Tests` send real HTTP requests to the API, backed by a temporary PostgreSQL container that Testcontainers starts and removes. Your development database is never used.
+
+Docker Desktop must be running. From the repository root:
+
+```bash
+dotnet test
+```
+
+The first run takes a few minutes while Docker downloads the PostgreSQL image. GitHub Actions runs the same build and tests on every push and pull request to `main`; see `.github/workflows/ci.yml`.
 
 ## Project structure
 
 ```
 .
-├── compose.yaml                 PostgreSQL container
-├── .env.example                 Template for database credentials
-├── CrudOperation.slnx           Solution file
-└── CrudOperation.Api/
-    ├── Controllers/
-    │   └── PeopleController.cs  API endpoints
-    ├── Dtos/
-    │   └── PersonDtos.cs        Request bodies and validation rules
-    ├── Models/
-    │   ├── AppDbContext.cs      EF Core database context
-    │   └── Person.cs            Person entity (the People table)
-    ├── Migrations/              EF Core migrations (generated)
-    ├── Properties/
-    │   └── launchSettings.json  Local URLs and environment
-    ├── appsettings.json         App configuration (no secrets)
-    ├── person.http              Sample requests
-    └── Program.cs               App startup and service registration
+├── .github/workflows/ci.yml          CI: build and test
+├── compose.yaml                      PostgreSQL container
+├── .env.example                      Template for database credentials
+├── CrudOperation.slnx                Solution file (.NET projects only)
+├── src/
+│   ├── CrudOperation.Api/
+│   │   ├── Controllers/
+│   │   │   └── PeopleController.cs   API endpoints
+│   │   ├── Dtos/
+│   │   │   └── PersonDtos.cs         Request and response records, validation rules
+│   │   ├── Models/
+│   │   │   ├── AppDbContext.cs       EF Core database context
+│   │   │   └── Person.cs             Person entity (the People table)
+│   │   ├── Migrations/               EF Core migrations (generated)
+│   │   ├── Properties/
+│   │   │   └── launchSettings.json   Local URLs and environment
+│   │   ├── appsettings.json          App configuration (no secrets)
+│   │   ├── person.http               Sample requests
+│   │   └── Program.cs                App startup and service registration
+│   └── CrudOperation.Web/
+│       ├── src/
+│       │   ├── api/people.ts         Calls to the API
+│       │   ├── components/           Person form and people table
+│       │   ├── types/person.ts       TypeScript types matching the API
+│       │   ├── App.tsx               Main page
+│       │   └── index.css             Styles
+│       ├── package.json              Frontend dependencies and scripts
+│       └── vite.config.ts            Dev server and API proxy
+└── tests/
+    └── CrudOperation.Api.Tests/
+        ├── Controllers/
+        │   └── PeopleControllerTests.cs   Endpoint tests
+        └── Infrastructure/
+            └── ApiFactory.cs              Starts the API with a test database
 ```
 
 ## Development
@@ -170,7 +244,7 @@ Content-Type: application/json
 ### Changing the database schema
 
 1. Edit the model, for example add a property to `Person.cs`.
-2. From `CrudOperation.Api`, create a migration with a descriptive name:
+2. From `src/CrudOperation.Api`, create a migration with a descriptive name:
 
    ```bash
    dotnet ef migrations add AddEmailToPerson
@@ -182,7 +256,7 @@ Content-Type: application/json
    dotnet ef database update
    ```
 
-4. If clients should be able to set the new property, add it to the request records in `Dtos/PersonDtos.cs` and copy it across in `PeopleController.cs`.
+4. If clients should be able to set the new property, add it to the request records in `Dtos/PersonDtos.cs` and copy it across in `PeopleController.cs`. If clients should see it, add it to `PersonResponse` too, and to `src/types/person.ts` in the frontend.
 
 Commit the migration files together with the model change.
 
@@ -251,7 +325,7 @@ Never commit passwords to `appsettings.json`.
 ## Troubleshooting
 
 **`Connection string 'Default' not found.`**
-The user secret is missing or misspelled. Run `dotnet user-secrets list` in `CrudOperation.Api` and check that the key is exactly `ConnectionStrings:Default`.
+The user secret is missing or misspelled. Run `dotnet user-secrets list` in `src/CrudOperation.Api` and check that the key is exactly `ConnectionStrings:Default`.
 
 **`password authentication failed for user "postgres"`**
 - The password in your user secret doesn't match the database. Check both values.
@@ -279,3 +353,12 @@ The package version requires a newer .NET. Install a 10.x version with `--versio
 
 **Changes don't appear when calling the API**
 `dotnet run` builds the code once at startup. Stop it with `Ctrl+C` and start it again, or use `dotnet watch` instead.
+
+**The frontend says "The server could not be reached. Is the API running?"**
+The Vite proxy couldn't reach `http://localhost:5139`. Start the API (step 6) and reload the page.
+
+**`dotnet test` fails with `Docker is either not running or misconfigured`**
+Testcontainers needs Docker. Start Docker Desktop, wait until it shows that the engine is running, and run the tests again.
+
+**`CS2012: Cannot open ... for writing` when building or testing**
+The running API is locking its build files. Stop it with `Ctrl+C`, then build or test again.
