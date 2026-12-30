@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { errorMessage } from '../api/people'
 import { NAME_MAX_LENGTH, type PersonInput } from '../types/person'
+import { Button } from './Button'
 
 type PersonFormProps = {
   initialValues?: PersonInput
@@ -10,6 +11,10 @@ type PersonFormProps = {
 }
 
 const emptyPerson: PersonInput = { firstName: '', lastName: '' }
+
+const labelClasses = 'flex flex-col gap-1 text-sm font-semibold text-gray-700'
+const inputClasses =
+  'rounded-md border border-gray-300 px-2.5 py-2 text-base font-normal text-gray-900 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/30'
 
 // Used for both adding and editing. The parent gives it a new `key` to reset it.
 export function PersonForm({ initialValues = emptyPerson, submitLabel, onSubmit, onCancel }: PersonFormProps) {
@@ -33,10 +38,11 @@ export function PersonForm({ initialValues = emptyPerson, submitLabel, onSubmit,
   }
 
   return (
-    <form className="person-form" onSubmit={handleSubmit}>
-      <label>
+    <form className="grid gap-x-4 gap-y-3 sm:grid-cols-2" onSubmit={handleSubmit}>
+      <label className={labelClasses}>
         First name
         <input
+          className={inputClasses}
           value={values.firstName}
           onChange={(event) => setValues({ ...values, firstName: event.target.value })}
           maxLength={NAME_MAX_LENGTH}
@@ -44,9 +50,10 @@ export function PersonForm({ initialValues = emptyPerson, submitLabel, onSubmit,
         />
       </label>
 
-      <label>
+      <label className={labelClasses}>
         Last name
         <input
+          className={inputClasses}
           value={values.lastName}
           onChange={(event) => setValues({ ...values, lastName: event.target.value })}
           maxLength={NAME_MAX_LENGTH}
@@ -54,16 +61,20 @@ export function PersonForm({ initialValues = emptyPerson, submitLabel, onSubmit,
         />
       </label>
 
-      {error && <p className="error" role="alert">{error}</p>}
+      {error && (
+        <p className="text-red-700 sm:col-span-2" role="alert">
+          {error}
+        </p>
+      )}
 
-      <div className="form-actions">
-        <button type="submit" disabled={saving}>
+      <div className="flex gap-2 sm:col-span-2">
+        <Button type="submit" disabled={saving}>
           {saving ? 'Saving…' : submitLabel}
-        </button>
+        </Button>
         {onCancel && (
-          <button type="button" className="secondary" onClick={onCancel}>
+          <Button variant="secondary" onClick={onCancel}>
             Cancel
-          </button>
+          </Button>
         )}
       </div>
     </form>

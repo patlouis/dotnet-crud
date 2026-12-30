@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { createPerson, deletePerson, errorMessage, getPeople, updatePerson } from './api/people'
+import { Card } from './components/Card'
 import { PeopleTable } from './components/PeopleTable'
 import { PersonForm } from './components/PersonForm'
 import type { Person, PersonInput } from './types/person'
@@ -78,14 +79,13 @@ function App() {
   }
 
   return (
-    <main className="container">
-      <header>
-        <h1>People</h1>
-        <p className="muted">Add, edit and remove people stored by the CrudOperation API.</p>
+    <main className="mx-auto max-w-3xl px-4 py-8">
+      <header className="mb-6">
+        <h1 className="text-3xl font-bold">People</h1>
+        <p className="mt-1 text-gray-600">Add, edit and remove people stored by the CrudOperation API.</p>
       </header>
 
-      <section className="card">
-        <h2>{editing ? `Edit ${editing.firstName} ${editing.lastName}` : 'Add a person'}</h2>
+      <Card title={editing ? `Edit ${editing.firstName} ${editing.lastName}` : 'Add a person'}>
         <PersonForm
           key={editing?.id ?? 'new'}
           initialValues={editing ? { firstName: editing.firstName, lastName: editing.lastName } : undefined}
@@ -93,17 +93,20 @@ function App() {
           onSubmit={editing ? handleUpdate : handleCreate}
           onCancel={editing ? () => setEditing(null) : undefined}
         />
-      </section>
+      </Card>
 
-      <section className="card">
-        <h2>All people</h2>
-        {error && <p className="error" role="alert">{error}</p>}
+      <Card title="All people">
+        {error && (
+          <p className="mb-4 text-red-700" role="alert">
+            {error}
+          </p>
+        )}
         {loading ? (
-          <p className="muted">Loading…</p>
+          <p className="text-gray-600">Loading…</p>
         ) : (
           <PeopleTable people={people} onEdit={setEditing} onDelete={handleDelete} />
         )}
-      </section>
+      </Card>
     </main>
   )
 }

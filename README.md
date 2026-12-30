@@ -11,7 +11,7 @@ A full-stack app for managing people (create, read, update, delete): a REST API 
 | API | ASP.NET Core Web API (.NET 10) |
 | Data access | Entity Framework Core 10 with the Npgsql provider |
 | Database | PostgreSQL in Docker Compose |
-| Frontend | React 19 with TypeScript, built with Vite |
+| Frontend | React 19 with TypeScript and Tailwind CSS 4, built with Vite |
 | Tests | xUnit integration tests with `WebApplicationFactory` and Testcontainers |
 | CI | GitHub Actions: build and test on every push and pull request |
 
@@ -173,6 +173,10 @@ Browser ──► localhost:5173/api/people ──(Vite proxy)──► localhos
 
 All calls to the API live in `src/api/people.ts`, one function per endpoint. Validation errors from the API are shown under the form.
 
+### Styling
+
+Styles are [Tailwind CSS](https://tailwindcss.com/) utility classes written directly in each component's `className`. `src/index.css` only imports Tailwind, and the `@tailwindcss/vite` plugin in `vite.config.ts` generates the CSS for the classes you use. Shared styles live in small components, such as `Button` (with `primary`, `secondary` and `danger` variants) and `Card`, so the same class lists aren't copied around.
+
 ### Commands
 
 Run these from `src/CrudOperation.Web`:
@@ -225,10 +229,10 @@ The first run takes a few minutes while Docker downloads the PostgreSQL image. G
 │   └── CrudOperation.Web/
 │       ├── src/
 │       │   ├── api/people.ts         Calls to the API
-│       │   ├── components/           Person form and people table
+│       │   ├── components/           Button, Card, person form and people table
 │       │   ├── types/person.ts       TypeScript types matching the API
 │       │   ├── App.tsx               Main page
-│       │   └── index.css             Styles
+│       │   └── index.css             Tailwind import
 │       ├── package.json              Frontend dependencies and scripts
 │       └── vite.config.ts            Dev server and API proxy
 └── tests/
