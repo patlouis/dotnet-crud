@@ -1,5 +1,7 @@
 # CrudOperation
 
+[![CI](https://github.com/patlouis/dotnet-crud/actions/workflows/ci.yml/badge.svg)](https://github.com/patlouis/dotnet-crud/actions/workflows/ci.yml)
+
 A REST API for managing people (create, read, update, delete), built with ASP.NET Core and Entity Framework Core, with PostgreSQL running in Docker.
 
 ## Tech stack
